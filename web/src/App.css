@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 1rem;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.subtitle {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.lab {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 768px) {
+  .lab {
+    grid-template-columns: 2fr 1fr;
+  }
+  .timeline {
+    grid-column: 1 / -1;
+  }
+}
+
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 0.5rem;
+}
+
+.seat {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.seat-id {
+  font-weight: 600;
+}
+
+.seat-status {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.seat-available {
+  background: #d7f5dd;
+  color: #0a4d1c;
+}
+
+.seat-reserved {
+  background: #fff2c2;
+  color: #664d00;
+}
+
+.seat-sold {
+  background: #e5e5e5;
+  color: #555;
+}
+
+.seat-loading {
+  background: #eee;
+  color: #888;
+}
+
+.seat-selected {
+  border-color: #1a5fff;
+}
+
+.panel {
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.timeline ul {
+  list-style: none;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.timeline li {
+  padding: 0.15rem 0;
+}
+
+.counters {
+  font-weight: 600;
+}
+
+.status-text {
+  opacity: 0.85;
+}
+
+.error-text {
+  color: #b00020;
+}
+
+.success-text {
+  color: #0a4d1c;
+  font-weight: 600;
+}
+
+.signed-out {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+.seat:focus-visible {
+  outline: 3px solid #1a5fff;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

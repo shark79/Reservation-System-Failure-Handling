@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/* Design tokens — sharp-cornered, "modernist"/brutalist sporty look,
+   glow-based emphasis instead of gradients. Referenced from the
+   published design artifact: zero border-radius everywhere, thick
+   2px dividers, a dark stadium-bowl container housing glowing
+   available seats, cream page background. */
+@theme {
+  --color-bg: #faf9f5;
+  --color-fg: #17140f;
+  --color-neutral-100: #f2f0e9;
+  --color-neutral-300: #d8d4c8;
+  --color-neutral-700: #6b6558;
+  --color-neutral-800: #2a2620;
+  --color-neutral-900: #17140f;
+  --color-accent-400: #f4c752;
+  --color-accent-500: #eeb62a;
+  --color-accent-700: #b8830e;
+  --color-accent-900: #6e4d05;
+  --color-danger-500: #d9483a;
+  --color-danger-700: #a4291f;
+  --color-divider: #e4e0d4;
+
+  --radius: 0px;
+  --font-heading: "Archivo Black", "Arial Black", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --shadow-sm: 0 1px 2px rgba(23, 20, 15, 0.08);
+  --shadow-md: 0 4px 12px rgba(23, 20, 15, 0.14);
+  --shadow-lg: 0 -4px 24px rgba(23, 20, 15, 0.18);
+  --shadow-glow: 0 0 10px 2px var(--color-accent-400);
+  --shadow-glow-strong: 0 0 16px 5px var(--color-accent-500);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-body);
+}
+
+@keyframes seat-pulse {
+  0%,
+  100% {
+    box-shadow: var(--shadow-glow);
+  }
+  50% {
+    box-shadow: var(--shadow-glow-strong);
+  }
+}
+
+@keyframes seat-select-zoom {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes seat-decline-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes ball-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes spin-icon {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translateY(112vh) rotate(360deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes activity-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-seat-pulse {
+  animation: seat-pulse 1.8s ease-in-out infinite;
+}
+.animate-seat-select-zoom {
+  animation: seat-select-zoom 0.32s ease-out;
+}
+.animate-seat-decline-shake {
+  animation: seat-decline-shake 0.5s ease-in-out;
+}
+.animate-ball-spin {
+  animation: ball-spin 7s linear infinite;
+}
+.animate-spin-icon {
+  animation: spin-icon 0.9s linear infinite;
+}
+.animate-pop-in {
+  animation: pop-in 0.45s ease-out;
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+.animate-dialog-in {
+  animation: dialog-in 0.25s ease-out;
+}
+.animate-activity-in {
+  animation: activity-in 0.35s ease-out;
+}
