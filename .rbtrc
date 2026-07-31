@@ -4,11 +4,10 @@ generate api/
 # Tell `rbt generate` where to put generated files.
 generate --python=backend/api/
 
-# Generate React bindings for the standalone web app. No MCP UI()
-# widgets in this app (tools-only MCP surface), so there is no
-# nested frontend/mcp/ output to generate.
-generate --react=web/src/api
-generate --web=web/src/api
+# Generate React bindings (shared by the web/ SPA and every mcp/<name>
+# UI) into "frontend/api/".
+generate --react=frontend/api
+generate --web=frontend/api
 
 # Watch if any source files are modified.
 dev run --watch=backend/**/*.py
@@ -29,22 +28,23 @@ dev run --application=backend/src/main.py
 dev run --default-config=hmr
 
 # HMR: Vite dev server proxied through Envoy.
-# Run Vite in a separate terminal: cd web && npm run dev
-dev run --frontend-root-path=web
+# Run Vite in a separate terminal: cd frontend && npm run dev
+# Envoy routes "/__/frontend/**" to Vite for HMR support.
+dev run --frontend-root-path=frontend
 
 dev run:hmr --frontend-host=http://localhost:4444
 
-# Dist mode: serve pre-built artifacts from "web/dist/" (no Vite HMR).
+# Dist mode: serve pre-built artifacts from "frontend/dist/" (no Vite HMR).
 # Usage: uv run rbt dev run --config=dist
-# Requires: cd web && npm run build
-dev run:dist --frontend-dist-path=web/dist
+# Requires: cd frontend && npm run build
+dev run:dist --frontend-dist-path=frontend/dist
 
 # When expunging, expunge that state we've saved.
 dev expunge --application-name=seat-reservation-system
 
 # Production config used by `rbt serve run`.
 serve run --python
-serve run --frontend-dist-path=web/dist --frontend-root-path=web
+serve run --frontend-dist-path=frontend/dist --frontend-root-path=frontend
 serve run --application=backend/src/main.py
 serve run --application-name=seat-reservation-system
 serve run --tls=external

@@ -9,7 +9,7 @@ import {
   useBooking,
   useSeat,
   useUser,
-} from "./api/seat_reservation/v1/booking_rbt_react";
+} from "@api/seat_reservation/v1/booking_rbt_react";
 import { friendlyError } from "./errors";
 
 const SEAT_IDS = Array.from({ length: 10 }, (_, i) => `seat-${i + 1}`);

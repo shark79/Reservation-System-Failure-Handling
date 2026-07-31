@@ -2,6 +2,12 @@ from reboot.application import ExamplePrompt
 
 example_prompts = [
     ExamplePrompt(
+        title="Open the interactive seat map",
+        prompts=[
+            "Show me the seat map for the Northgate vs Ironvale final.",
+        ],
+    ),
+    ExamplePrompt(
         title="Book a seat for the final",
         prompts=[
             "Show me the status of seat-1 for the Northgate vs Ironvale final.",

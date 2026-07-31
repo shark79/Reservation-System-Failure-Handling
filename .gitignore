@@ -4,7 +4,7 @@
 
 # Generated code; recreated by `rbt generate`.
 backend/api/
-web/src/api/
+frontend/api/
 
 # Secrets; see `lifecycle-secrets.md`.
 .env
@@ -18,6 +18,6 @@ __pycache__/
 
 # Frontend dependencies and build output.
 node_modules/
-web/dist/
-web/tsconfig.app.tsbuildinfo
-web/tsconfig.node.tsbuildinfo
+frontend/dist/
+frontend/web/tsconfig.app.tsbuildinfo
+frontend/web/tsconfig.node.tsbuildinfo

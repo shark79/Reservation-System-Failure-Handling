@@ -7,6 +7,7 @@ from reboot.api import (
     Tool,
     Transaction,
     Type,
+    UI,
     Workflow,
     Writer,
 )
@@ -18,6 +19,23 @@ from reboot.api import (
 
 class UserState(Model):
     pass
+
+
+UserMethods = Methods(
+    # Lives on User (not on Seat) because it shows the whole venue —
+    # all ten seats plus the pitch — not one specific seat. See the
+    # chat-app skill's "UI Placement" rule: a UI parameterized by
+    # free-form config or scoped to the caller, not a single entity
+    # ID, belongs on User.
+    show_seat_map=UI(
+        request=None,
+        path="frontend/mcp/seat-map",
+        title="Seat Map",
+        description="Open the interactive seat map: view live seat "
+        "status, reserve a seat, and confirm your booking — the same "
+        "visual flow as the web app, embedded in this chat.",
+    ),
+)
 
 
 # -- Seat: one actor per seat in the fixed ten-seat pool. Each seat's
@@ -157,7 +175,7 @@ BookingMethods = Methods(
 api = API(
     User=Type(
         state=UserState,
-        methods=Methods(),
+        methods=UserMethods,
     ),
     Seat=Type(
         state=SeatState,
