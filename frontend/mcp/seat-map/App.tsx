@@ -13,6 +13,36 @@ const SEAT_IDS = Array.from({ length: 10 }, (_, i) => `seat-${i + 1}`);
 const TOP_ROW = SEAT_IDS.slice(0, 5);
 const BOTTOM_ROW = SEAT_IDS.slice(5, 10);
 
+type ActivityEntry = { id: number; text: string; accent: "accent" | "danger" | "neutral" };
+
+const ACCENT_COLOR: Record<ActivityEntry["accent"], string> = {
+  accent: "var(--color-accent-500)",
+  danger: "var(--color-danger-500)",
+  neutral: "var(--color-neutral-700)",
+};
+
+// A compact inline log, not `web/`'s sticky full-height sidebar
+// (`ActivitySidebar` there is `hidden` below the `lg:` breakpoint —
+// exactly the width this chat-embedded widget runs at, so reusing it
+// as-is would render nothing). Same visual language, different shell:
+// a short list under the header instead of a fixed side panel.
+function ActivityLog({ entries }: { entries: ActivityEntry[] }) {
+  if (entries.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      {entries.slice(0, 4).map((e) => (
+        <div
+          key={e.id}
+          className="animate-activity-in flex flex-col gap-0.5 border-l-[3px] bg-white px-3 py-2 shadow-[var(--shadow-sm)]"
+          style={{ borderLeftColor: ACCENT_COLOR[e.accent] }}
+        >
+          <span className="text-xs leading-snug">{e.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Not security-sensitive (a demo idempotency key), and avoids
 // depending on `crypto.randomUUID()` (throws outside a secure
 // context, e.g. a non-HTTPS embed).
@@ -39,8 +69,13 @@ export const SeatMapApp: FC = () => {
 function SeatMap({ userId }: { userId: string }) {
   const [selectedSeatId, setSelectedSeatId] = useState<string | undefined>();
   const [bookingId, setBookingId] = useState<string | undefined>();
-  const [status, setStatus] = useState<string>("Select a seat to get started.");
+  const [log, setLog] = useState<ActivityEntry[]>([]);
   const [declinedSeatId, setDeclinedSeatId] = useState<string | undefined>();
+
+  const logEvent = (text: string, accent: ActivityEntry["accent"] = "accent") => {
+    const id = Date.now() + Math.random();
+    setLog((prev) => [{ id, text, accent }, ...prev].slice(0, 8));
+  };
 
   const selectSeat = (seatId: string) => {
     setSelectedSeatId((current) => (current === seatId ? undefined : seatId));
@@ -48,11 +83,17 @@ function SeatMap({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-3 bg-[var(--color-bg)] p-4 pb-24">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <span className="font-[var(--font-heading)] text-lg font-extrabold">
           Seat Map
         </span>
-        <span className="text-xs text-[var(--color-neutral-700)]">{status}</span>
+        {log.length === 0 ? (
+          <span className="text-xs text-[var(--color-neutral-700)]">
+            Select a seat to get started.
+          </span>
+        ) : (
+          <ActivityLog entries={log} />
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5 bg-[var(--color-neutral-900)] p-1.5">
@@ -80,11 +121,11 @@ function SeatMap({ userId }: { userId: string }) {
           onDeclined={(seatId, reason) => {
             setDeclinedSeatId(seatId);
             setSelectedSeatId(undefined);
-            setStatus(`${seatId.toUpperCase()} declined: ${reason}`);
+            logEvent(`${seatId.toUpperCase()} declined: ${reason}`, "danger");
             setTimeout(() => setDeclinedSeatId(undefined), 600);
           }}
           onConfirmBooking={() => setBookingId(randomId())}
-          setStatus={setStatus}
+          logEvent={logEvent}
         />
       )}
 
@@ -96,7 +137,7 @@ function SeatMap({ userId }: { userId: string }) {
             setBookingId(undefined);
             setSelectedSeatId(undefined);
           }}
-          setStatus={setStatus}
+          logEvent={logEvent}
         />
       )}
     </div>
@@ -175,13 +216,13 @@ function BottomBar({
   userId,
   onDeclined,
   onConfirmBooking,
-  setStatus,
+  logEvent,
 }: {
   seatId: string;
   userId: string;
   onDeclined: (seatId: string, reason: string) => void;
   onConfirmBooking: () => void;
-  setStatus: (text: string) => void;
+  logEvent: (text: string, accent?: ActivityEntry["accent"]) => void;
 }) {
   const seat = useSeat({ id: seatId });
   const { response } = seat.useGetStatus();
@@ -197,7 +238,7 @@ function BottomBar({
       onDeclined(seatId, friendlyError(aborted));
       return;
     }
-    setStatus(`Reserved ${seatId.toUpperCase()}`);
+    logEvent(`Reserved ${seatId.toUpperCase()}`);
   };
 
   return (
@@ -231,12 +272,12 @@ function BookingFlow({
   seatId,
   bookingId,
   onDone,
-  setStatus,
+  logEvent,
 }: {
   seatId: string;
   bookingId: string;
   onDone: () => void;
-  setStatus: (text: string) => void;
+  logEvent: (text: string, accent?: ActivityEntry["accent"]) => void;
 }) {
   const booking = useBooking({ id: bookingId });
   const { response } = booking.useGetStatus();
@@ -246,18 +287,18 @@ function BookingFlow({
   useEffect(() => {
     if (response?.status === "CONFIRMED" && stage !== "confirmed") {
       setStage("confirmed");
-      setStatus(`Booking confirmed for ${seatId.toUpperCase()}`);
+      logEvent(`Booking confirmed for ${seatId.toUpperCase()}`);
     } else if (response?.status === "FAILED" && stage !== "failed") {
       setStage("failed");
       setFailureReason(response.failureReason);
-      setStatus(`Booking failed for ${seatId.toUpperCase()}`);
+      logEvent(`Booking failed for ${seatId.toUpperCase()}`, "danger");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [response?.status]);
 
   const confirm = async () => {
     setStage("processing");
-    setStatus(`Confirming ${seatId.toUpperCase()}...`);
+    logEvent(`Confirming ${seatId.toUpperCase()}...`);
     const { aborted } = await booking.confirm({ seatId, paymentToken: "demo-token" });
     if (aborted !== undefined) {
       setStage("failed");

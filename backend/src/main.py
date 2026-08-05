@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 
 from booking_servicer import BookingServicer
 from example_prompts import example_prompts
@@ -15,6 +16,35 @@ logging.basicConfig(
 )
 
 NUM_SEATS = 10
+
+# Origins allowed to call this backend from a browser, comma-separated.
+#
+# Only needed for the in-chat seat-map widget. That widget runs inside the
+# chat host's sandboxed iframe, whose origin (e.g. a
+# `https://<hash>.claudemcpcontent.com` subdomain) is NOT same-origin with
+# this backend — so every browser-side mutation it makes (reserve, confirm)
+# is a real cross-origin request. `allowed_origins` is exact-match only (no
+# wildcards; see `reboot.aio.applications.Application`), and the hash is
+# per-installation, so this cannot be hardcoded — each person running this
+# has a different one.
+#
+# Symptom when unset: the widget renders and reads live seat data fine, but
+# "Reserve Seat" spins forever. The browser's CORS preflight is rejected
+# before it reaches this server. The AI's own tool calls still work, because
+# those go server-to-server through the chat host's proxy, never the browser.
+#
+# To find yours: open the widget, DevTools → Network → the failing
+# `OPTIONS .../__/reboot/rpc/...` request → Request Headers → `Origin`.
+# Then put it in `.env` (see `.env.example`):
+#     MCP_WIDGET_ORIGINS=https://<your-hash>.claudemcpcontent.com
+#
+# Unset is fine for the standalone web app: `rbt dev run` allows
+# `http://localhost(:*)` automatically.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("MCP_WIDGET_ORIGINS", "").split(",")
+    if origin.strip()
+]
 
 
 class UserServicer(User.Servicer):
@@ -48,6 +78,10 @@ async def main() -> None:
         # without a real provider chosen first — see
         # servicer-authorizer.md.
         oauth=OAuthProviderByEnvironment(dev=Development(), prod=None),
+        # See ALLOWED_ORIGINS above. Empty list = same-origin only, which
+        # is correct for the standalone web app (dev mode auto-allows
+        # localhost); set MCP_WIDGET_ORIGINS to use the in-chat widget.
+        allowed_origins=ALLOWED_ORIGINS,
         example_prompts=example_prompts,
     )
     await application.run()
