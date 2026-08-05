@@ -1,65 +1,69 @@
 # Reservation System with Failure Handling
 
 A seat-reservation demo built on [Reboot](https://reboot.dev) that
-deliberately reproduces — and survives — three classic production bugs
-in booking systems:
+deliberately reproduces — and survives — four classic production bugs in
+booking systems. Every one has an automated test that proves it.
 
-1. **Two buyers race for the same seat.** Only one wins; the seat's
-   durable state proves it, not just "one request returned an error."
-2. **A retried confirmation double-charges.** A client that resends a
-   `confirm` call after a dropped response (same idempotency key) must
-   not charge or email the customer twice.
-3. **A crash between charging the card and sending the confirmation
-   email.** The system must resume from where it left off and finish
-   exactly once — no lost charge, no missing email, no duplicate of
-   either.
+Two ways to use it: a **standalone web app**, and an **interactive seat-map
+widget that renders inside an AI chat client** (Claude or any MCP host) —
+same backend, same live state.
 
-Reboot's durable actors, serialized writers, and workflow checkpoints
-handle all three by construction — the app doesn't hand-roll locks,
-dedup tables, or retry queues to get there.
+![Web app](docs/web-app.png)
 
-The demo scenario: booking a seat for a fictional "Northgate vs
-Ironvale" championship final. Any resemblance to real teams, leagues,
-or events is coincidental — this is a synthetic scenario built to
-exercise the failure modes above, not a real ticketing product.
+## The bugs it survives
 
-## What's in here
+| Failure | What this system does instead |
+|---|---|
+| Two buyers race for the same seat | Exactly one wins — guaranteed, not "usually" |
+| A retried confirmation double-charges | Charged once; the retry returns the same result |
+| Crash between charging the card and sending the email | Resumes from the charge, finishes exactly once — no double charge, no lost email |
+| Someone confirms a seat they don't hold | Rejected cleanly with a typed error |
 
-- **Backend** (`backend/`, API in `api/seat_reservation/v1/booking.py`)
-  — a Reboot Python application. `Seat` actors (one per seat) and
-  `Booking` actors (one per confirmation attempt, keyed by idempotency
-  key) implement reserve → confirm → charge → mark-sold → email as a
-  durable workflow.
-- **Web app** (`web/`) — a React + Tailwind single-page app: pick a
-  seat, reserve it, confirm the booking, watch it fail or succeed in
-  real time against the real backend (no mocks).
-- **MCP tool surface** — `Seat.get_status`, `Seat.reserve`,
-  `Booking.confirm`, and `Booking.get_status` are exposed as MCP
-  tools, so the same safe operations the web UI calls can also be
-  driven from an MCP-capable chat client (Claude, ChatGPT, MCPJam,
-  etc.) against the same backend and the same state.
-- **Tests** (`backend/tests/booking_test.py`) — four automated tests,
-  one per failure mode plus an authorization check, run against a real
-  in-process Reboot backend (no mocked framework internals):
-  - `test_two_buyers_race_for_one_seat`
-  - `test_a_different_user_cannot_confirm_a_reservation_they_do_not_hold`
-  - `test_retry_confirm_with_same_idempotency_key_charges_once`
-  - `test_crash_between_charge_and_email_still_completes_exactly_once`
+Details, and how to demo each one: **[TESTS.md](TESTS.md)**.
 
-## Running it
+Reboot's durable actors, serialized writers, and workflow checkpoints give
+these by construction — no hand-rolled locks, dedup tables, or retry queues.
+
+> The matchup ("Northgate vs Ironvale") is fictional. This is a synthetic
+> scenario built to exercise the failure modes above, not a real product.
+
+## Requirements
+
+- **macOS or Linux**
+- **[uv](https://docs.astral.sh/uv/)** — installs Python + backend deps
+- **Node.js 18+** — frontend
+- **Docker** — used *only* by the test suite (Reboot's test harness runs
+  Envoy in a container). Not needed to run the app.
+
+## Quick start
 
 ```bash
-# Backend
-uv sync
-uv run rbt dev run --no-chaos
+git clone https://github.com/shark79/Reservation-System-Failure-Handling.git
+cd Reservation-System-Failure-Handling
 
-# Frontend (separate terminal)
-cd web && npm install && npm run dev
+cp .env.example .env      # an empty .env is fine for the web app
+
+uv sync --group dev       # backend deps
+uv run rbt generate       # generate typed clients (backend/api, frontend/api)
+
+cd frontend && npm install && cd ..
 ```
 
-Open the printed frontend URL (default `http://localhost:5173`) to
-use the web app, or point an MCP client at the backend's `/mcp`
-endpoint to drive it from a chat interface instead.
+Then, in two terminals:
+
+```bash
+# terminal 1 — backend
+uv run rbt dev run --no-chaos
+
+# terminal 2 — frontend
+cd frontend && npm run dev
+```
+
+Open **http://localhost:9991/__/frontend/web/** and sign in (a dev account
+picker — pick any identity; no real login).
+
+> The backend serves the frontend through its own port, so use `:9991`, not
+> Vite's `:4444`.
 
 ## Running the tests
 
@@ -67,6 +71,84 @@ endpoint to drive it from a chat interface instead.
 ./backend/run_tests.sh -v
 ```
 
-All four tests run against a real Reboot backend spun up in-process —
-they exercise actual actor concurrency, actual workflow checkpointing,
-and actual retry semantics, not mocks of them.
+Expect `4 passed`. Docker must be running. Each test spins up a real Reboot
+backend in-process — real actor concurrency, real workflow checkpointing, no
+mocks of the framework.
+
+**[TESTS.md](TESTS.md)** explains what each test proves and how to walk
+through it in a demo.
+
+## Using it inside an AI chat client (optional)
+
+The same backend exposes MCP tools plus an interactive seat-map widget.
+
+1. Start the backend, then open **http://localhost:9991** — a setup wizard
+   walks through connecting a chat client and shows your MCP URL.
+2. The wizard starts a tunnel so the chat client can reach your machine.
+3. Add the printed `.../mcp` URL as a custom connector in your chat client.
+4. Try: *"Show me the seat map for the Northgate vs Ironvale final."*
+
+<!-- Add docs/chat-widget.png once captured, then uncomment:
+![Chat widget](docs/chat-widget.png)
+See docs/CAPTURING_MEDIA.md -->
+
+
+### Making the widget's buttons work
+
+Tool calls and the seat map work immediately. But **Reserve / Confirm inside
+the widget need one extra step**, because those are browser-side calls from
+the chat host's sandboxed iframe — a different origin than your backend.
+
+Symptom if you skip it: the map renders and shows live data, but "Reserve
+Seat" spins forever.
+
+Find your origin and allow-list it:
+
+1. Open the widget in your chat client.
+2. DevTools → **Network** → find the failing `OPTIONS .../__/reboot/rpc/...`
+3. **Request Headers → `Origin`** → copy the whole value.
+4. Put it in `.env` and restart the backend:
+
+```bash
+MCP_WIDGET_ORIGINS=https://<your-hash>.claudemcpcontent.com
+```
+
+Exact-match only — no wildcards — and the hash differs per installation,
+which is why it can't ship as a default.
+
+## Troubleshooting
+
+**`Address already in use` / `Failed to open rocksdb ... LOCK`**
+A previous run left processes behind. `rbt dev run` spawns workers that
+outlive a Ctrl-C on the parent:
+```bash
+pkill -f "rbt dev run"; pkill -f "backend/src/main.py"; pkill -f envoy
+```
+
+**Tests hang forever**
+Docker isn't running, or your Docker VM can't see the host temp dir.
+`backend/run_tests.sh` already redirects `TMPDIR` into the project to fix
+the common Colima case — run tests through that script, not bare `pytest`.
+
+**Frontend loads but shows no data**
+Check you're on `:9991/__/frontend/web/`, not Vite's `:4444` directly.
+
+**Widget renders but Reserve/Confirm spin forever**
+`MCP_WIDGET_ORIGINS` — see above.
+
+## Layout
+
+```
+api/seat_reservation/v1/booking.py   API definition (source of truth for codegen)
+backend/src/
+  main.py                            app entry, seat setup, CORS config
+  seat_servicer.py                   reserve / status
+  booking_servicer.py                confirm + the durable charge→sell→email workflow
+  gateways.py                        stub payment/email + test failure injection
+backend/tests/booking_test.py        the 4 tests
+frontend/web/                        standalone React SPA
+frontend/mcp/seat-map/               the in-chat widget
+```
+
+`backend/api/` and `frontend/api/` are generated by `rbt generate` — not in
+git, recreated on setup.
